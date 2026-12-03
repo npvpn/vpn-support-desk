@@ -691,6 +691,29 @@ describe Telegram::IncomingMessageService do
         expect(telegram_channel.inbox.conversations.last.messages.count).to eq(2)
         expect(telegram_channel.inbox.conversations.last.messages.last.content).to eq('second message')
       end
+
+      it 'reopens the waiting conversation when the Telegram contact replies' do
+        params = {
+          'update_id' => 2_342_342_343_242,
+          'message' => message_params.merge('text' => 'first message')
+        }.with_indifferent_access
+
+        described_class.new(inbox: telegram_channel.inbox, params: params).perform
+        conversation = telegram_channel.inbox.conversations.last
+        conversation.snoozed!
+
+        reply_params = {
+          'update_id' => 2_342_342_343_243,
+          'message' => message_params.merge('message_id' => 2, 'text' => 'second message')
+        }.with_indifferent_access
+
+        expect do
+          described_class.new(inbox: telegram_channel.inbox, params: reply_params).perform
+        end.not_to change(telegram_channel.inbox.conversations, :count)
+
+        expect(conversation.reload.status).to eq('open')
+        expect(conversation.messages.incoming.pluck(:content)).to contain_exactly('first message', 'second message')
+      end
     end
 
     context 'when lock_to_single_conversation is true' do

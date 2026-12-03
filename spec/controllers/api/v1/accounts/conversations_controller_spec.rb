@@ -741,6 +741,24 @@ RSpec.describe 'Conversations API', type: :request do
         expect(conversation.reload.status).to eq('snoozed')
         expect(conversation.reload.snoozed_until.to_i).to eq(snoozed_until)
       end
+
+      it 'waits without a timer and reopens the same conversation when the contact replies' do
+        conversation.update!(assignee: agent)
+        previous_message = create(:message, conversation: conversation, message_type: :outgoing, sender: agent)
+
+        post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/toggle_status",
+             headers: agent.create_new_auth_token,
+             params: { status: 'snoozed', snoozed_until: nil },
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(conversation.reload).to have_attributes(status: 'snoozed', snoozed_until: nil)
+
+        reply = create(:message, conversation: conversation, message_type: :incoming, sender: conversation.contact)
+
+        expect(conversation.reload).to have_attributes(status: 'open', assignee_id: agent.id)
+        expect(conversation.messages).to include(previous_message, reply)
+      end
     end
 
     context 'when it is an authenticated bot' do

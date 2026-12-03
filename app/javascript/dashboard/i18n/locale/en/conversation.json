@@ -158,6 +158,7 @@
     },
     "HEADER": {
       "RESOLVE_ACTION": "Resolve",
+      "WAIT_FOR_REPLY": "Waiting for reply",
       "REOPEN_ACTION": "Reopen",
       "OPEN_ACTION": "Open",
       "MORE_ACTIONS": "More actions",
@@ -375,6 +376,15 @@
       }
     },
     "VISIBLE_TO_AGENTS": "Private Note: Only visible to you and your team",
+    "SUBSCRIPTION_KEY": {
+      "TITLE": "Subscription",
+      "LOADING": "Loading subscription key…",
+      "COPY": "Copy key",
+      "OPEN": "Open subscription link",
+      "COPIED": "Subscription link copied",
+      "COPY_FAILED": "Could not copy the subscription link",
+      "LOAD_FAILED": "Could not load the subscription key"
+    },
     "CHANGE_STATUS": "Conversation status changed",
     "CHANGE_STATUS_FAILED": "Conversation status change failed",
     "CHANGE_AGENT": "Conversation Assignee changed",

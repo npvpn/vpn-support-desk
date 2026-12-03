@@ -77,16 +77,27 @@ const currentContact = computed(() =>
   store.getters['contacts/getContact'](props.chat.meta.sender.id)
 );
 
-const isSnoozed = computed(
-  () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
-);
+const statusLabel = computed(() => {
+  const { status, snoozed_until: snoozedUntil } = currentChat.value;
+  if (status === wootConstants.STATUS_TYPE.SNOOZED) {
+    if (!snoozedUntil) return t('CONVERSATION.HEADER.WAIT_FOR_REPLY');
 
-const snoozedDisplayText = computed(() => {
-  const { snoozed_until: snoozedUntil } = currentChat.value;
-  if (snoozedUntil) {
     return `${t('CONVERSATION.HEADER.SNOOZED_UNTIL')} ${snoozedReopenTime(snoozedUntil)}`;
   }
-  return t('CONVERSATION.HEADER.SNOOZED_UNTIL_NEXT_REPLY');
+
+  return (
+    {
+      [wootConstants.STATUS_TYPE.OPEN]: t(
+        'CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.open.TEXT'
+      ),
+      [wootConstants.STATUS_TYPE.PENDING]: t(
+        'CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.pending.TEXT'
+      ),
+      [wootConstants.STATUS_TYPE.RESOLVED]: t(
+        'CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.resolved.TEXT'
+      ),
+    }[status] || ''
+  );
 });
 
 const inbox = computed(() => {
@@ -168,12 +179,13 @@ const copyConversationId = async () => {
           >
             {{ mailSubject }}
           </span>
-          <span v-if="isSnoozed">•</span>
           <span
-            v-if="isSnoozed"
-            class="min-w-0 truncate font-medium text-n-amber-10 shrink-0"
+            v-if="statusLabel"
+            v-tooltip="statusLabel"
+            role="status"
+            class="min-w-0 truncate rounded bg-n-alpha-2 px-1 font-medium text-n-slate-12"
           >
-            {{ snoozedDisplayText }}
+            {{ statusLabel }}
           </span>
         </div>
       </div>

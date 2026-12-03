@@ -55,6 +55,12 @@ class ConversationApi extends ApiClient {
     });
   }
 
+  getSubscriptionKey(conversationId, { signal } = {}) {
+    return axios.get(`${this.url}/${conversationId}/subscription_key`, {
+      signal,
+    });
+  }
+
   toggleStatus({ conversationId, status, snoozedUntil = null }) {
     return axios.post(`${this.url}/${conversationId}/toggle_status`, {
       status,
