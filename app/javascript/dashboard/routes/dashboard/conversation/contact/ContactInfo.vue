@@ -196,21 +196,18 @@ export default {
 </script>
 
 <template>
-  <div class="relative items-center w-full p-4">
+  <div class="relative w-full rounded-lg border border-n-weak p-3">
     <div class="flex flex-col w-full gap-2 text-left rtl:text-right">
-      <div class="flex flex-row justify-between">
-        <Avatar
-          v-if="showAvatar"
-          :src="contact.thumbnail"
-          :name="contact.name"
-          :status="contact.availability_status"
-          :size="48"
-          hide-offline-status
-        />
-      </div>
-
       <div class="flex flex-col items-start gap-1.5 min-w-0 w-full">
         <div v-if="showAvatar" class="flex items-center w-full min-w-0 gap-2">
+          <Avatar
+            :src="contact.thumbnail"
+            :name="contact.name"
+            :status="contact.availability_status"
+            :size="32"
+            class="shrink-0"
+            hide-offline-status
+          />
           <div class="group/name flex items-center min-w-0 gap-2">
             <InlineInput
               v-if="isEditingName"

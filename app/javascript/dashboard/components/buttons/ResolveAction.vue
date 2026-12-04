@@ -26,9 +26,11 @@ const store = useStore();
 const getters = useStoreGetters();
 const { t } = useI18n();
 const { checkMissingAttributes } = useConversationRequiredAttributes();
+const { STATUS_TYPE } = wootConstants;
 
 const arrowDownButtonRef = ref(null);
-const isLoading = ref(false);
+const requestedStatus = ref(null);
+const isUpdatingStatus = computed(() => requestedStatus.value !== null);
 const resolveAttributesModalRef = ref(null);
 
 const [showActionsDropdown, toggleDropdown] = useToggle();
@@ -37,17 +39,15 @@ const openDropdown = () => toggleDropdown(true);
 
 const currentChat = computed(() => getters.getSelectedChat.value);
 
-const isOpen = computed(
-  () => currentChat.value.status === wootConstants.STATUS_TYPE.OPEN
-);
+const isOpen = computed(() => currentChat.value.status === STATUS_TYPE.OPEN);
 const isPending = computed(
-  () => currentChat.value.status === wootConstants.STATUS_TYPE.PENDING
+  () => currentChat.value.status === STATUS_TYPE.PENDING
 );
 const isResolved = computed(
-  () => currentChat.value.status === wootConstants.STATUS_TYPE.RESOLVED
+  () => currentChat.value.status === STATUS_TYPE.RESOLVED
 );
 const isSnoozed = computed(
-  () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
+  () => currentChat.value.status === STATUS_TYPE.SNOOZED
 );
 
 const showAdditionalActions = computed(
@@ -81,9 +81,11 @@ const getConversationParams = () => {
 const openSnoozeModal = () =>
   openCommandBar({ page: SNOOZE_CONVERSATION_PAGE });
 
-const toggleStatus = (status, snoozedUntil, customAttributes = null) => {
+const toggleStatus = async (status, snoozedUntil, customAttributes = null) => {
+  if (isUpdatingStatus.value) return;
+
   closeDropdown();
-  isLoading.value = true;
+  requestedStatus.value = status;
 
   const payload = {
     conversationId: currentChat.value.id,
@@ -95,26 +97,35 @@ const toggleStatus = (status, snoozedUntil, customAttributes = null) => {
     payload.customAttributes = customAttributes;
   }
 
-  store.dispatch('toggleStatus', payload).then(() => {
-    useAlert(t('CONVERSATION.CHANGE_STATUS'));
-    isLoading.value = false;
-  });
+  try {
+    const updated = await store.dispatch('toggleStatus', payload);
+    if (!updated) {
+      useAlert(t('CONVERSATION.CHANGE_STATUS_FAILED'));
+    } else if (
+      status === STATUS_TYPE.RESOLVED ||
+      status === STATUS_TYPE.PENDING
+    ) {
+      useAlert(t('CONVERSATION.CHANGE_STATUS'));
+    }
+  } finally {
+    requestedStatus.value = null;
+  }
 };
 
 const handleResolveWithAttributes = ({ attributes, context }) => {
   if (context) {
     const currentCustomAttributes = currentChat.value.custom_attributes || {};
     const mergedAttributes = { ...currentCustomAttributes, ...attributes };
-    toggleStatus(
-      wootConstants.STATUS_TYPE.RESOLVED,
-      context.snoozedUntil,
-      mergedAttributes
-    );
+    toggleStatus(STATUS_TYPE.RESOLVED, context.snoozedUntil, mergedAttributes);
   }
 };
 
 const onCmdOpenConversation = () => {
-  toggleStatus(wootConstants.STATUS_TYPE.OPEN);
+  toggleStatus(STATUS_TYPE.OPEN);
+};
+
+const waitForReply = () => {
+  toggleStatus(STATUS_TYPE.SNOOZED, null);
 };
 
 const onCmdResolveConversation = () => {
@@ -134,7 +145,7 @@ const onCmdResolveConversation = () => {
       conversationContext
     );
   } else {
-    toggleStatus(wootConstants.STATUS_TYPE.RESOLVED);
+    toggleStatus(STATUS_TYPE.RESOLVED);
   }
 };
 
@@ -176,7 +187,17 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
 </script>
 
 <template>
-  <div class="flex relative justify-end items-center resolve-actions">
+  <div class="flex relative justify-end items-center gap-2 resolve-actions">
+    <Button
+      v-if="isOpen"
+      :label="t('CONVERSATION.HEADER.WAIT_FOR_REPLY')"
+      icon="i-lucide-clock"
+      size="sm"
+      no-animation
+      :disabled="isUpdatingStatus"
+      :is-loading="requestedStatus === STATUS_TYPE.SNOOZED"
+      @click="waitForReply"
+    />
     <ButtonGroup
       class="flex-shrink-0 rounded-lg shadow outline-1 outline"
       :class="!showOpenButton ? 'outline-n-container' : 'outline-transparent'"
@@ -188,7 +209,8 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
         color="slate"
         no-animation
         class="ltr:rounded-r-none rtl:rounded-l-none !outline-0"
-        :is-loading="isLoading"
+        :disabled="isUpdatingStatus"
+        :is-loading="requestedStatus === STATUS_TYPE.RESOLVED"
         @click="onCmdResolveConversation"
       />
       <Button
@@ -198,7 +220,8 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
         color="slate"
         no-animation
         class="ltr:rounded-r-none rtl:rounded-l-none !outline-0"
-        :is-loading="isLoading"
+        :disabled="isUpdatingStatus"
+        :is-loading="requestedStatus === STATUS_TYPE.OPEN"
         @click="onCmdOpenConversation"
       />
       <Button
@@ -207,14 +230,15 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
         size="sm"
         color="slate"
         no-animation
-        :is-loading="isLoading"
+        :disabled="isUpdatingStatus"
+        :is-loading="requestedStatus === STATUS_TYPE.OPEN"
         @click="onCmdOpenConversation"
       />
       <Button
         v-if="showAdditionalActions"
         ref="arrowDownButtonRef"
         icon="i-lucide-chevron-down"
-        :disabled="isLoading"
+        :disabled="isUpdatingStatus"
         size="sm"
         no-animation
         class="ltr:rounded-l-none rtl:rounded-r-none !outline-0"
@@ -223,6 +247,16 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
         @click="openDropdown"
       />
     </ButtonGroup>
+    <Button
+      v-if="isSnoozed"
+      :label="t('CONVERSATION.HEADER.RESOLVE_ACTION')"
+      size="sm"
+      color="slate"
+      no-animation
+      :disabled="isUpdatingStatus"
+      :is-loading="requestedStatus === STATUS_TYPE.RESOLVED"
+      @click="onCmdResolveConversation"
+    />
     <div
       v-if="showActionsDropdown"
       v-on-clickaway="closeDropdown"
@@ -250,7 +284,7 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
             start
             icon="i-lucide-circle-dot-dashed"
             class="w-full"
-            @click="() => toggleStatus(wootConstants.STATUS_TYPE.PENDING)"
+            @click="() => toggleStatus(STATUS_TYPE.PENDING)"
           />
         </WootDropdownItem>
       </WootDropdownMenu>
