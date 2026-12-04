@@ -203,6 +203,7 @@ export default {
         :src="configItem.url"
         :title="frameTitle"
         :height="fitContent ? 160 : undefined"
+        :allow="fitContent ? 'clipboard-write' : undefined"
         class="block w-full border-0"
         :class="{ 'h-full': !fitContent }"
         @load="() => sendContext(index)"
