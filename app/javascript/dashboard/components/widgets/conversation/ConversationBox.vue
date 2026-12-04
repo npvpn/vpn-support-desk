@@ -1,5 +1,6 @@
 <script>
 import { mapGetters } from 'vuex';
+import { findNpvpnSidebarApp } from 'dashboard/helper/npvpnSidebar';
 import ConversationHeader from './ConversationHeader.vue';
 import DashboardAppFrame from '../DashboardApp/Frame.vue';
 import EmptyState from './EmptyState/EmptyState.vue';
@@ -37,8 +38,12 @@ export default {
   computed: {
     ...mapGetters({
       currentChat: 'getSelectedChat',
-      dashboardApps: 'dashboardApps/getRecords',
+      installedDashboardApps: 'dashboardApps/getRecords',
     }),
+    dashboardApps() {
+      const sidebarApp = findNpvpnSidebarApp(this.installedDashboardApps);
+      return this.installedDashboardApps.filter(app => app !== sidebarApp);
+    },
     dashboardAppTabs() {
       return [
         {
@@ -58,6 +63,12 @@ export default {
     },
   },
   watch: {
+    dashboardApps(apps, previousApps) {
+      const activeApp = previousApps[this.activeIndex - 1];
+      if (activeApp) {
+        this.activeIndex = apps.findIndex(app => app.id === activeApp.id) + 1;
+      }
+    },
     'currentChat.inbox_id': {
       immediate: true,
       handler() {
@@ -140,6 +151,7 @@ export default {
       :key="currentChat.id + '-' + dashboardApp.id"
       :is-visible="activeIndex - 1 === index"
       :config="dashboardApps[index].content"
+      :frame-title="dashboardApp.title"
       :position="index"
       :current-chat="currentChat"
     />

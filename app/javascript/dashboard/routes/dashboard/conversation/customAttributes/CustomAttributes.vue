@@ -18,6 +18,7 @@ const props = defineProps({
     default: 'conversation_attribute',
   },
   contactId: { type: Number, default: null },
+  excludedKeys: { type: Array, default: () => [] },
   attributeFrom: {
     type: String,
     required: true,
@@ -43,7 +44,9 @@ const [showAllAttributes, toggleShowAllAttributes] = useToggle(false);
 
 const currentChat = computed(() => getters.getSelectedChat.value);
 const attributes = computed(() =>
-  getters['attributes/getAttributesByModel'].value(props.attributeType)
+  getters['attributes/getAttributesByModel']
+    .value(props.attributeType)
+    .filter(attribute => !props.excludedKeys.includes(attribute.attribute_key))
 );
 
 const contactIdentifier = computed(
