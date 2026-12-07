@@ -523,11 +523,15 @@
       "CONVERSATION_INFO": "Информация о беседе",
       "CONTACT_NOTES": "Заметки контактов",
       "CONTACT_ATTRIBUTES": "Атрибуты контакта",
-      "PREVIOUS_CONVERSATION": "Предыдущие диалоги",
+      "PREVIOUS_CONVERSATION": "История обращений",
       "MACROS": "Макросс",
       "LINEAR_ISSUES": "Связанные проблемы",
       "SHOPIFY_ORDERS": "Shopify Orders",
       "SHARED_FILES": "Вложения"
+    },
+    "HISTORY": {
+      "SOURCE_FALLBACK": "Источник №{id}",
+      "UNKNOWN_STATUS": "Статус неизвестен"
     },
     "SHARED_FILES": {
       "EMPTY": "Нет вложений",

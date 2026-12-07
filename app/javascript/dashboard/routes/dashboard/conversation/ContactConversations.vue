@@ -1,11 +1,14 @@
 <script setup>
 import { computed, ref, watch, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
-import { useConversationRoutePath } from 'dashboard/composables/useConversationRoutePath';
-import ConversationCard from 'dashboard/components/widgets/conversation/ConversationCard.vue';
+import { conversationUrl, frontendURL } from 'dashboard/helper/URLHelper';
+import { getLastMessage } from 'dashboard/helper/conversationHelper';
+import MessagePreview from 'dashboard/components/widgets/conversation/MessagePreview.vue';
 import ContextMenu from 'dashboard/components/ui/ContextMenu.vue';
 import ConversationContextMenu from 'dashboard/components/widgets/conversation/contextMenu/Index.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
 const props = defineProps({
@@ -14,30 +17,70 @@ const props = defineProps({
 });
 
 const store = useStore();
-const router = useRouter();
-const { buildConversationPath } = useConversationRoutePath();
-
-const currentChat = useMapGetter('getSelectedChat');
+const route = useRoute();
+const { locale, t } = useI18n();
 const uiFlags = useMapGetter('contactConversations/getUIFlags');
-
-const contactGetter = useMapGetter('contacts/getContact');
 const inboxGetter = useMapGetter('inboxes/getInbox');
-
-const activeInbox = useMapGetter('getSelectedInbox');
-const inboxesList = useMapGetter('inboxes/getInboxes');
-const showInboxName = computed(
-  () => !activeInbox.value && inboxesList.value.length > 1
-);
-
 const contactConversationGetter = useMapGetter(
   'contactConversations/getContactConversation'
 );
-const conversations = computed(() =>
-  contactConversationGetter.value(props.contactId)
+
+const dateFormatter = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value.replace(/_/g, '-'), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    })
 );
 
+const statusLabels = computed(() => ({
+  open: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.open.TEXT'),
+  pending: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.pending.TEXT'),
+  resolved: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.resolved.TEXT'),
+  snoozed: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.snoozed.TEXT'),
+}));
+
+const statusColors = {
+  open: 'bg-n-blue-3 text-n-blue-11',
+  pending: 'bg-n-amber-3 text-n-amber-11',
+  resolved: 'bg-n-teal-3 text-n-teal-11',
+};
+
+const historyPath = conversationId =>
+  frontendURL(
+    conversationUrl({ accountId: route.params.accountId, id: conversationId })
+  );
+
 const previousConversations = computed(() =>
-  conversations.value.filter(c => c.id !== Number(props.conversationId))
+  contactConversationGetter
+    .value(props.contactId)
+    .filter(conversation => conversation.id !== Number(props.conversationId))
+    .map(conversation => {
+      const {
+        id,
+        status,
+        created_at: createdAt,
+        inbox_id: inboxId,
+      } = conversation;
+      const date = createdAt ? new Date(createdAt * 1000) : null;
+      const waitingForReply =
+        status === 'snoozed' && !conversation.snoozed_until;
+      return {
+        conversation,
+        path: historyPath(id),
+        source:
+          inboxGetter.value(inboxId)?.name ||
+          t('CONVERSATION_SIDEBAR.HISTORY.SOURCE_FALLBACK', { id: inboxId }),
+        datetime: date?.toISOString(),
+        dateLabel: date ? dateFormatter.value.format(date) : '',
+        statusLabel: waitingForReply
+          ? t('CONVERSATION.HEADER.WAIT_FOR_REPLY')
+          : statusLabels.value[status] ||
+            t('CONVERSATION_SIDEBAR.HISTORY.UNKNOWN_STATUS'),
+        statusColor: statusColors[status] || 'bg-n-alpha-2 text-n-slate-11',
+        lastMessage: getLastMessage(conversation),
+      };
+    })
 );
 
 const activeContextChat = ref(null);
@@ -46,25 +89,8 @@ const contextMenu = ref({ x: null, y: null });
 
 const conversationPath = computed(() => {
   if (!activeContextChat.value) return '';
-  return buildConversationPath(activeContextChat.value.id);
+  return historyPath(activeContextChat.value.id);
 });
-
-const onCardClick = (conversation, e) => {
-  const path = buildConversationPath(conversation.id);
-  if (!path) return;
-
-  if (e.metaKey || e.ctrlKey) {
-    e.preventDefault();
-    window.open(
-      `${window.chatwootConfig.hostURL}${path}`,
-      '_blank',
-      'noopener,noreferrer'
-    );
-    return;
-  }
-
-  router.push({ path });
-};
 
 const openContextMenu = (conversation, e) => {
   e.preventDefault();
@@ -104,25 +130,52 @@ onMounted(() => {
         {{ $t('CONTACT_PANEL.CONVERSATIONS.NO_RECORDS_FOUND') }}
       </span>
     </div>
-    <div
-      v-else
-      class="contact-conversation--list [&>.conversation:last-child]:!border-b-0 [&>.conversation:last-child:hover]:!border-b-0 [&>.conversation:last-child]:!rounded-b-lg"
-    >
-      <ConversationCard
-        v-for="conversation in previousConversations"
-        :key="conversation.id"
-        :chat="conversation"
-        :current-contact="contactGetter(conversation.meta?.sender?.id) || {}"
-        :assignee="conversation.meta?.assignee || {}"
-        :inbox="inboxGetter(conversation.inbox_id) || {}"
-        :is-active-chat="currentChat.id === conversation.id"
-        :show-inbox-name="showInboxName"
-        hide-thumbnail
-        compact
-        @click="onCardClick(conversation, $event)"
-        @contextmenu="openContextMenu(conversation, $event)"
-      />
-    </div>
+    <ul v-else class="m-0 list-none divide-y divide-n-weak px-2 pb-2">
+      <li v-for="item in previousConversations" :key="item.conversation.id">
+        <RouterLink
+          :to="item.path"
+          class="flex items-start gap-2 rounded-md p-2 text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-blue-9"
+          @contextmenu="openContextMenu(item.conversation, $event)"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span class="text-sm font-medium">{{
+                `#${item.conversation.id}`
+              }}</span>
+              <time
+                v-if="item.datetime"
+                :datetime="item.datetime"
+                class="text-xs text-n-slate-11"
+              >
+                {{ item.dateLabel }}
+              </time>
+            </div>
+            <p
+              class="m-0 truncate text-xs leading-5 text-n-slate-11"
+              :title="item.source"
+            >
+              {{ item.source }}
+            </p>
+            <MessagePreview
+              v-if="item.lastMessage"
+              :message="item.lastMessage"
+              class="text-xs text-n-slate-11"
+            />
+          </div>
+          <span
+            :class="item.statusColor"
+            class="max-w-28 shrink-0 rounded-full px-2 py-0.5 text-center text-xs"
+          >
+            {{ item.statusLabel }}
+          </span>
+          <Icon
+            icon="i-lucide-chevron-right"
+            class="mt-1 size-4 shrink-0 text-n-slate-11 rtl:rotate-180"
+            aria-hidden="true"
+          />
+        </RouterLink>
+      </li>
+    </ul>
     <ContextMenu
       v-if="showContextMenu && activeContextChat"
       :x="contextMenu.x"

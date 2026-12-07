@@ -542,11 +542,15 @@
       "CONVERSATION_INFO": "Conversation Information",
       "CONTACT_NOTES": "Contact Notes",
       "CONTACT_ATTRIBUTES": "Contact Attributes",
-      "PREVIOUS_CONVERSATION": "Previous Conversations",
+      "PREVIOUS_CONVERSATION": "Conversation History",
       "MACROS": "Macros",
       "LINEAR_ISSUES": "Linked Linear Issues",
       "SHOPIFY_ORDERS": "Shopify Orders",
       "SHARED_FILES": "Attachments"
+    },
+    "HISTORY": {
+      "SOURCE_FALLBACK": "Inbox #{id}",
+      "UNKNOWN_STATUS": "Unknown status"
     },
     "SHARED_FILES": {
       "EMPTY": "No attachments yet",

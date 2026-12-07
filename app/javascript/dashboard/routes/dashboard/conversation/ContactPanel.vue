@@ -15,7 +15,7 @@ import {
 
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import DashboardAppFrame from 'dashboard/components/widgets/DashboardApp/Frame.vue';
-import ContactConversations from './ContactConversations.vue';
+import ContactConversationHistory from './ContactConversationHistory.vue';
 import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
@@ -239,6 +239,15 @@ onMounted(() => {
       @subscription-changed="keyRevision += 1"
       @subscription-profile="updateSubscriptionDetails"
     />
+    <div
+      v-if="npvpnSidebarApp && contact.id && !isListScopedToContact"
+      class="px-2 pb-3"
+    >
+      <ContactConversationHistory
+        :contact-id="contact.id"
+        :conversation-id="conversationId"
+      />
+    </div>
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="conversationSidebarItems"
@@ -331,29 +340,16 @@ onMounted(() => {
               />
             </AccordionItem>
           </div>
-          <div
+          <ContactConversationHistory
             v-else-if="
-              element.name === 'previous_conversation' && !isListScopedToContact
+              element.name === 'previous_conversation' &&
+              !npvpnSidebarApp &&
+              !isListScopedToContact &&
+              contact.id
             "
-          >
-            <AccordionItem
-              v-if="contact.id"
-              chevron
-              :title="
-                $t('CONVERSATION_SIDEBAR.ACCORDION.PREVIOUS_CONVERSATION')
-              "
-              :is-open="isContactSidebarItemOpen('is_previous_conv_open')"
-              compact
-              @toggle="
-                value => toggleSidebarUIState('is_previous_conv_open', value)
-              "
-            >
-              <ContactConversations
-                :contact-id="contact.id"
-                :conversation-id="conversationId"
-              />
-            </AccordionItem>
-          </div>
+            :contact-id="contact.id"
+            :conversation-id="conversationId"
+          />
           <woot-feature-toggle
             v-else-if="element.name === 'macros'"
             feature-key="macros"
