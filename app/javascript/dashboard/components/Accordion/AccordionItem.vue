@@ -1,5 +1,6 @@
 <script setup>
 import EmojiOrIcon from 'shared/components/EmojiOrIcon.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 
 defineProps({
   title: {
@@ -7,6 +8,10 @@ defineProps({
     required: true,
   },
   compact: {
+    type: Boolean,
+    default: false,
+  },
+  chevron: {
     type: Boolean,
     default: false,
   },
@@ -32,21 +37,43 @@ const onToggle = () => {
 </script>
 
 <template>
-  <div class="text-sm">
+  <div class="text-sm" :class="{ 'rounded-lg border border-n-weak': chevron }">
     <button
-      class="flex items-center select-none w-full rounded-lg bg-n-slate-2 outline outline-1 outline-n-weak m-0 cursor-grab justify-between py-2 px-4 drag-handle"
-      :class="{ 'rounded-bl-none rounded-br-none': isOpen }"
+      type="button"
+      :aria-expanded="isOpen"
+      class="flex items-center select-none w-full rounded-lg m-0 justify-between drag-handle"
+      :class="[
+        chevron
+          ? 'py-3 px-3 cursor-pointer'
+          : 'bg-n-slate-2 cursor-grab py-2 px-4 outline outline-1 outline-n-weak',
+        { 'rounded-bl-none rounded-br-none': isOpen },
+      ]"
       @click.stop="onToggle"
     >
-      <div class="flex justify-between">
-        <EmojiOrIcon class="inline-block w-5" :icon="icon" :emoji="emoji" />
-        <h5 class="text-n-slate-12 text-sm mb-0 py-0 pr-2 pl-0">
+      <div class="flex" :class="chevron ? 'items-center' : 'justify-between'">
+        <EmojiOrIcon
+          v-if="!chevron"
+          class="inline-block w-5"
+          :icon="icon"
+          :emoji="emoji"
+        />
+        <h5
+          class="text-n-slate-12 text-sm mb-0 py-0 pr-2 pl-0"
+          :class="{ 'font-medium': chevron }"
+        >
           {{ title }}
         </h5>
       </div>
       <div class="flex flex-row">
         <slot name="button" />
-        <div class="flex justify-end w-3 text-n-blue-11 cursor-pointer">
+        <Icon
+          v-if="chevron"
+          icon="i-lucide-chevron-down"
+          class="size-4 shrink-0 text-n-slate-11"
+          :class="{ 'rotate-180': isOpen }"
+          aria-hidden="true"
+        />
+        <div v-else class="flex justify-end w-3 text-n-blue-11 cursor-pointer">
           <fluent-icon v-if="isOpen" size="24" icon="subtract" type="solid" />
           <fluent-icon v-else size="24" icon="add" type="solid" />
         </div>
@@ -54,8 +81,13 @@ const onToggle = () => {
     </button>
     <div
       v-if="isOpen"
-      class="outline outline-1 outline-n-weak -mt-[-1px] border-t-0 rounded-br-lg rounded-bl-lg"
-      :class="compact ? 'p-0' : 'px-2 py-4'"
+      class="rounded-br-lg rounded-bl-lg"
+      :class="{
+        'outline outline-1 outline-n-weak -mt-[-1px] border-t-0': !chevron,
+        'p-0': compact,
+        'px-3 pb-3': chevron && !compact,
+        'px-2 py-4': !chevron && !compact,
+      }"
     >
       <slot />
     </div>

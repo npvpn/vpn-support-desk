@@ -382,7 +382,18 @@
       "COPY": "Copy key",
       "OPEN": "Open subscription link",
       "COPIED": "Subscription link copied",
-      "COPY_FAILED": "Could not copy the subscription link",
+      "COPY_VALUE_FAILED": "Could not copy the value",
+      "COPY_ID": "Copy subscription ID",
+      "ID_COPIED": "Subscription ID copied",
+      "TARIFF": "Plan",
+      "STATUS": "Status",
+      "STATUS_ACTIVE": "Active",
+      "STATUS_TRIAL": "Trial",
+      "STATUS_EXPIRED": "Expired",
+      "STATUS_NONE": "No subscription",
+      "EXPIRES": "Valid until",
+      "ID": "Subscription ID",
+      "CREATED": "Created",
       "LOAD_FAILED": "Could not load the subscription key"
     },
     "CHANGE_STATUS": "Conversation status changed",
@@ -531,11 +542,15 @@
       "CONVERSATION_INFO": "Conversation Information",
       "CONTACT_NOTES": "Contact Notes",
       "CONTACT_ATTRIBUTES": "Contact Attributes",
-      "PREVIOUS_CONVERSATION": "Previous Conversations",
+      "PREVIOUS_CONVERSATION": "Conversation History",
       "MACROS": "Macros",
       "LINEAR_ISSUES": "Linked Linear Issues",
       "SHOPIFY_ORDERS": "Shopify Orders",
       "SHARED_FILES": "Attachments"
+    },
+    "HISTORY": {
+      "SOURCE_FALLBACK": "Inbox #{id}",
+      "UNKNOWN_STATUS": "Unknown status"
     },
     "SHARED_FILES": {
       "EMPTY": "No attachments yet",

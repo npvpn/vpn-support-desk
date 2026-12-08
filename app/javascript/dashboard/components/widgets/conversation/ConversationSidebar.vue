@@ -59,7 +59,9 @@ const closeContactPanel = () => {
       },
     ]"
   >
-    <div class="flex flex-1 overflow-auto">
+    <div
+      class="flex min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin]"
+    >
       <ContactPanel
         v-show="activeTab === 0"
         :conversation-id="currentChat.id"

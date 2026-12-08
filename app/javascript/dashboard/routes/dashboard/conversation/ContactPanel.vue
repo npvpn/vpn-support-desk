@@ -8,9 +8,14 @@ import {
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import {
+  findNpvpnSidebarApp,
+  NPVPN_PROFILE_ATTRIBUTE_KEYS,
+} from 'dashboard/helper/npvpnSidebar';
 
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
-import ContactConversations from './ContactConversations.vue';
+import DashboardAppFrame from 'dashboard/components/widgets/DashboardApp/Frame.vue';
+import ContactConversationHistory from './ContactConversationHistory.vue';
 import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
@@ -49,6 +54,7 @@ const {
 
 const dragging = ref(false);
 const conversationSidebarItems = ref([]);
+const keyRevision = ref(0);
 
 const shopifyIntegration = useFunctionGetter(
   'integrations/getIntegration',
@@ -104,6 +110,65 @@ const contactAdditionalAttributes = computed(
   () => contact.value.additional_attributes || {}
 );
 
+const dashboardApps = useMapGetter('dashboardApps/getRecords');
+const npvpnSidebarApp = computed(() =>
+  findNpvpnSidebarApp(dashboardApps.value)
+);
+const sidebarContext = computed(() =>
+  [accountId.value, conversationId.value, props.inboxId, contactId.value].join(
+    ':'
+  )
+);
+const receivedSubscription = ref(null);
+const subscriptionDetails = computed(() => {
+  if (!npvpnSidebarApp.value) return null;
+  if (receivedSubscription.value?.context === sidebarContext.value) {
+    return receivedSubscription.value.details;
+  }
+  return contact.value.custom_attributes;
+});
+
+const updateSubscriptionDetails = details => {
+  receivedSubscription.value = { context: sidebarContext.value, details };
+};
+const contactAttributeDefinitions = useFunctionGetter(
+  'attributes/getAttributesByModel',
+  'contact_attribute'
+);
+const conversationAttributeDefinitions = useFunctionGetter(
+  'attributes/getAttributesByModel',
+  'conversation_attribute'
+);
+const excludedContactKeys = computed(() =>
+  npvpnSidebarApp.value ? NPVPN_PROFILE_ATTRIBUTE_KEYS : []
+);
+const showContactAttributes = computed(
+  () =>
+    !npvpnSidebarApp.value ||
+    contactAttributeDefinitions.value.some(
+      attribute => !excludedContactKeys.value.includes(attribute.attribute_key)
+    )
+);
+const showConversationInfo = computed(() => {
+  const {
+    referer,
+    initiated_at: initiatedAt,
+    browser,
+    browser_language: browserLanguage,
+  } = conversationAdditionalAttributes.value;
+  return (
+    !npvpnSidebarApp.value ||
+    conversationAttributeDefinitions.value.length > 0 ||
+    Boolean(
+      referer ||
+        initiatedAt?.timestamp ||
+        browser ||
+        browserLanguage ||
+        contactAdditionalAttributes.value.created_at_ip
+    )
+  );
+});
+
 const appliedContactFilter = useMapGetter('getAppliedContactFilter');
 
 const isListScopedToContact = computed(
@@ -157,9 +222,32 @@ onMounted(() => {
     </div>
     <SubscriptionKey
       v-if="uiSettings.is_contact_sidebar_open && contactId"
-      :key="[accountId, conversationId, inboxId, contactId].join(':')"
+      :key="sidebarContext"
       :conversation-id="conversationId"
+      :refresh-revision="keyRevision"
+      :details="subscriptionDetails"
     />
+    <DashboardAppFrame
+      v-if="npvpnSidebarApp && uiSettings.is_contact_sidebar_open && contact.id"
+      :key="`${sidebarContext}:${npvpnSidebarApp.id}`"
+      :config="npvpnSidebarApp.content"
+      :frame-title="npvpnSidebarApp.title"
+      :current-chat="currentChat"
+      :position="-1"
+      fit-content
+      is-visible
+      @subscription-changed="keyRevision += 1"
+      @subscription-profile="updateSubscriptionDetails"
+    />
+    <div
+      v-if="npvpnSidebarApp && contact.id && !isListScopedToContact"
+      class="px-2 pb-3"
+    >
+      <ContactConversationHistory
+        :contact-id="contact.id"
+        :conversation-id="conversationId"
+      />
+    </div>
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="conversationSidebarItems"
@@ -177,6 +265,7 @@ onMounted(() => {
             class="conversation--actions"
           >
             <AccordionItem
+              chevron
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CONVERSATION_ACTIONS')"
               :is-open="isContactSidebarItemOpen('is_conv_actions_open')"
               @toggle="
@@ -194,6 +283,7 @@ onMounted(() => {
             class="conversation--actions"
           >
             <AccordionItem
+              chevron
               :title="$t('CONVERSATION_PARTICIPANTS.SIDEBAR_TITLE')"
               :is-open="isContactSidebarItemOpen('is_conv_participants_open')"
               @toggle="
@@ -207,8 +297,13 @@ onMounted(() => {
               />
             </AccordionItem>
           </div>
-          <div v-else-if="element.name === 'conversation_info'">
+          <div
+            v-else-if="
+              element.name === 'conversation_info' && showConversationInfo
+            "
+          >
             <AccordionItem
+              chevron
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CONVERSATION_INFO')"
               :is-open="isContactSidebarItemOpen('is_conv_details_open')"
               compact
@@ -222,8 +317,13 @@ onMounted(() => {
               />
             </AccordionItem>
           </div>
-          <div v-else-if="element.name === 'contact_attributes'">
+          <div
+            v-else-if="
+              element.name === 'contact_attributes' && showContactAttributes
+            "
+          >
             <AccordionItem
+              chevron
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CONTACT_ATTRIBUTES')"
               :is-open="isContactSidebarItemOpen('is_contact_attributes_open')"
               compact
@@ -236,36 +336,26 @@ onMounted(() => {
                 attribute-type="contact_attribute"
                 attribute-from="conversation_contact_panel"
                 :contact-id="contact.id"
+                :excluded-keys="excludedContactKeys"
               />
             </AccordionItem>
           </div>
-          <div
+          <ContactConversationHistory
             v-else-if="
-              element.name === 'previous_conversation' && !isListScopedToContact
+              element.name === 'previous_conversation' &&
+              !npvpnSidebarApp &&
+              !isListScopedToContact &&
+              contact.id
             "
-          >
-            <AccordionItem
-              v-if="contact.id"
-              :title="
-                $t('CONVERSATION_SIDEBAR.ACCORDION.PREVIOUS_CONVERSATION')
-              "
-              :is-open="isContactSidebarItemOpen('is_previous_conv_open')"
-              compact
-              @toggle="
-                value => toggleSidebarUIState('is_previous_conv_open', value)
-              "
-            >
-              <ContactConversations
-                :contact-id="contact.id"
-                :conversation-id="conversationId"
-              />
-            </AccordionItem>
-          </div>
+            :contact-id="contact.id"
+            :conversation-id="conversationId"
+          />
           <woot-feature-toggle
             v-else-if="element.name === 'macros'"
             feature-key="macros"
           >
             <AccordionItem
+              chevron
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.MACROS')"
               :is-open="isContactSidebarItemOpen('is_macro_open')"
               compact
@@ -282,6 +372,7 @@ onMounted(() => {
             "
           >
             <AccordionItem
+              chevron
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.LINEAR_ISSUES')"
               :is-open="isContactSidebarItemOpen('is_linear_issues_open')"
               compact
@@ -299,6 +390,7 @@ onMounted(() => {
             "
           >
             <AccordionItem
+              chevron
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.SHOPIFY_ORDERS')"
               :is-open="isContactSidebarItemOpen('is_shopify_orders_open')"
               compact
@@ -317,6 +409,7 @@ onMounted(() => {
             "
           >
             <AccordionItem
+              chevron
               :title="$t('STRIPE_INTEGRATION.TITLE')"
               :is-open="isContactSidebarItemOpen('is_stripe_customer_open')"
               compact
@@ -333,6 +426,7 @@ onMounted(() => {
           </div>
           <div v-else-if="element.name === 'contact_notes'">
             <AccordionItem
+              chevron
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CONTACT_NOTES')"
               :is-open="isContactSidebarItemOpen('is_contact_notes_open')"
               compact
@@ -345,6 +439,7 @@ onMounted(() => {
           </div>
           <div v-else-if="element.name === 'shared_files'">
             <AccordionItem
+              chevron
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.SHARED_FILES')"
               :is-open="isContactSidebarItemOpen('is_shared_files_open')"
               compact
