@@ -3,19 +3,22 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import ConversationApi from 'dashboard/api/inbox/conversation';
+import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
   dashboardUrl: { type: String, required: true },
+  activityRevision: { type: String, default: '' },
 });
 
 const { t } = useI18n();
-const { run, isPending } = useAbortableRequest();
+const { run, abort, isPending } = useAbortableRequest();
 const isOpen = ref(false);
 const details = ref(null);
 const hasError = ref(false);
+const refreshQueued = ref(false);
 
 const statusLabel = computed(() => {
   const status = details.value?.status;
@@ -35,9 +38,23 @@ const editorUrl = computed(() => {
   return url.href;
 });
 
-watch(isOpen, async open => {
-  if (!open) return;
+const requestRefresh = () => {
+  if (isOpen.value) refreshQueued.value = true;
+};
+
+watch([isOpen, () => props.conversationId], ([open]) => {
+  abort();
   details.value = null;
+  hasError.value = false;
+  refreshQueued.value = open;
+});
+
+watch(() => props.activityRevision, requestRefresh);
+
+watch([refreshQueued, isPending], async ([queued, pending]) => {
+  if (!queued || pending) return;
+
+  refreshQueued.value = false;
   hasError.value = false;
   try {
     await run(async signal => {
@@ -63,6 +80,19 @@ watch(isOpen, async open => {
       @toggle="isOpen = !isOpen"
     >
       <div class="px-4 pb-3 text-sm text-n-slate-11">
+        <div class="flex justify-end pb-1">
+          <Button
+            v-tooltip="$t('NETWORK.BUTTON.REFRESH')"
+            :aria-label="$t('NETWORK.BUTTON.REFRESH')"
+            type="button"
+            icon="i-lucide-refresh-cw"
+            variant="ghost"
+            color="slate"
+            size="xs"
+            :disabled="isPending"
+            @click="requestRefresh"
+          />
+        </div>
         <p v-if="isPending" role="status">
           {{ $t('CONVERSATION_SIDEBAR.AI_BOT.LOADING') }}
         </p>

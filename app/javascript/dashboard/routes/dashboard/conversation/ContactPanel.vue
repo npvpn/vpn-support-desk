@@ -91,6 +91,10 @@ const stripeIntegration = useFunctionGetter(
   'stripe'
 );
 const currentChat = useMapGetter('getSelectedChat');
+const scenarioActivityRevision = computed(() => {
+  const { messages, status } = currentChat.value;
+  return [messages?.at(-1)?.id, status].join(':');
+});
 const conversationId = computed(() => props.conversationId);
 const conversationMetadataGetter = useMapGetter(
   'conversationMetadata/getConversationMetadata'
@@ -245,6 +249,7 @@ onMounted(() => {
       :key="sidebarContext"
       :conversation-id="conversationId"
       :dashboard-url="npvpnSidebarApp.content[0].url"
+      :activity-revision="scenarioActivityRevision"
     />
     <div
       v-if="npvpnSidebarApp && contact.id && !isListScopedToContact"
