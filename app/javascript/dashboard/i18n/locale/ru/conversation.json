@@ -529,6 +529,21 @@
       "SHOPIFY_ORDERS": "Shopify Orders",
       "SHARED_FILES": "Вложения"
     },
+    "AI_BOT": {
+      "TITLE": "ИИ-бот",
+      "SCENARIO": "Сценарий",
+      "VERSION": "v{version}",
+      "NODE": "Узел",
+      "STATUS": "Статус",
+      "REASON": "Причина",
+      "ACTIVE": "В работе",
+      "RESOLVED": "Завершён",
+      "ESCALATED": "Эскалация",
+      "LOADING": "Загружаем данные о сценарии…",
+      "ERROR": "Не удалось загрузить данные о сценарии",
+      "EMPTY": "Для этого диалога нет данных о сценарии",
+      "OPEN_EDITOR": "Открыть сценарий в редакторе"
+    },
     "HISTORY": {
       "SOURCE_FALLBACK": "Источник №{id}",
       "UNKNOWN_STATUS": "Статус неизвестен"

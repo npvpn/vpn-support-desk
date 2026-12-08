@@ -16,6 +16,7 @@ import {
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import DashboardAppFrame from 'dashboard/components/widgets/DashboardApp/Frame.vue';
 import ContactConversationHistory from './ContactConversationHistory.vue';
+import ConversationScenarioRun from './ConversationScenarioRun.vue';
 import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
@@ -90,6 +91,10 @@ const stripeIntegration = useFunctionGetter(
   'stripe'
 );
 const currentChat = useMapGetter('getSelectedChat');
+const scenarioActivityRevision = computed(() => {
+  const { messages, status } = currentChat.value;
+  return [messages?.at(-1)?.id, status].join(':');
+});
 const conversationId = computed(() => props.conversationId);
 const conversationMetadataGetter = useMapGetter(
   'conversationMetadata/getConversationMetadata'
@@ -238,6 +243,13 @@ onMounted(() => {
       is-visible
       @subscription-changed="keyRevision += 1"
       @subscription-profile="updateSubscriptionDetails"
+    />
+    <ConversationScenarioRun
+      v-if="npvpnSidebarApp && contact.id && uiSettings.is_contact_sidebar_open"
+      :key="sidebarContext"
+      :conversation-id="conversationId"
+      :dashboard-url="npvpnSidebarApp.content[0].url"
+      :activity-revision="scenarioActivityRevision"
     />
     <div
       v-if="npvpnSidebarApp && contact.id && !isListScopedToContact"

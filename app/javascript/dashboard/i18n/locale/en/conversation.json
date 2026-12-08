@@ -548,6 +548,21 @@
       "SHOPIFY_ORDERS": "Shopify Orders",
       "SHARED_FILES": "Attachments"
     },
+    "AI_BOT": {
+      "TITLE": "AI bot",
+      "SCENARIO": "Scenario",
+      "VERSION": "v{version}",
+      "NODE": "Node",
+      "STATUS": "Status",
+      "REASON": "Reason",
+      "ACTIVE": "In progress",
+      "RESOLVED": "Completed",
+      "ESCALATED": "Escalated",
+      "LOADING": "Loading scenario details…",
+      "ERROR": "Could not load scenario details",
+      "EMPTY": "No scenario data for this conversation",
+      "OPEN_EDITOR": "Open scenario in editor"
+    },
     "HISTORY": {
       "SOURCE_FALLBACK": "Inbox #{id}",
       "UNKNOWN_STATUS": "Unknown status"
