@@ -59,6 +59,13 @@ class ConversationApi extends ApiClient {
     return axios.get(`${this.url}/${conversationId}/scenario_run`, { signal });
   }
 
+  getScenarioDiagnostics(conversationId, { messageId, signal } = {}) {
+    return axios.get(`${this.url}/${conversationId}/scenario_diagnostics`, {
+      params: { message_id: messageId },
+      signal,
+    });
+  }
+
   getSubscriptionKey(conversationId, { signal } = {}) {
     return axios.get(`${this.url}/${conversationId}/subscription_key`, {
       signal,

@@ -1,5 +1,5 @@
 <script>
-import { provide } from 'vue';
+import { computed, provide, shallowRef } from 'vue';
 import { mapGetters } from 'vuex';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import {
@@ -7,6 +7,11 @@ import {
   useContactConversationNavigation,
 } from 'dashboard/composables/useContactConversationNavigation';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useMapGetter } from 'dashboard/composables/store';
+import {
+  SCENARIO_DIAGNOSTICS,
+  findNpvpnSidebarApp,
+} from 'dashboard/helper/npvpnSidebar';
 import ChatList from '../../../components/ChatList.vue';
 import ConversationBox from '../../../components/widgets/conversation/ConversationBox.vue';
 import wootConstants from 'dashboard/constants/globals';
@@ -62,6 +67,24 @@ export default {
     const { uiSettings, updateUISettings, isOnExpandedLayout } =
       useUISettings();
     const { accountId } = useAccount();
+    const dashboardApps = useMapGetter('dashboardApps/getRecords');
+    const selection = shallowRef(null);
+    const isAvailable = computed(() =>
+      Boolean(findNpvpnSidebarApp(dashboardApps.value ?? []))
+    );
+    provide(SCENARIO_DIAGNOSTICS, {
+      isAvailable,
+      selection,
+      open(conversationId, messageId) {
+        selection.value = { conversationId, messageId };
+        if (!uiSettings.value.is_contact_sidebar_open) {
+          updateUISettings({
+            is_contact_sidebar_open: true,
+            is_copilot_panel_open: false,
+          });
+        }
+      },
+    });
     provide(
       CONTACT_CONVERSATION_NAVIGATION,
       useContactConversationNavigation()

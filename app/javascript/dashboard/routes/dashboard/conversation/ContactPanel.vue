@@ -247,6 +247,7 @@ onMounted(() => {
     <ConversationScenarioRun
       v-if="npvpnSidebarApp && contact.id && uiSettings.is_contact_sidebar_open"
       :key="sidebarContext"
+      :account-id="accountId"
       :conversation-id="conversationId"
       :dashboard-url="npvpnSidebarApp.content[0].url"
       :activity-revision="scenarioActivityRevision"
