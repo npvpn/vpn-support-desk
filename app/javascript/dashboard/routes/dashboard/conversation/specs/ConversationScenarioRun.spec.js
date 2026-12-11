@@ -1,20 +1,24 @@
+import { ref } from 'vue';
+import { SCENARIO_DIAGNOSTICS } from 'dashboard/helper/npvpnSidebar';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import ConversationApi from 'dashboard/api/inbox/conversation';
 import ConversationScenarioRun from '../ConversationScenarioRun.vue';
 
 vi.mock('dashboard/api/inbox/conversation', () => ({
-  default: { getScenarioRun: vi.fn() },
+  default: { getScenarioRun: vi.fn(), getScenarioDiagnostics: vi.fn() },
 }));
 
 enableAutoUnmount(afterEach);
 
-const mountPanel = () =>
+const mountPanel = selection =>
   mount(ConversationScenarioRun, {
     props: {
+      accountId: 2,
       conversationId: 17,
       dashboardUrl: 'https://support.example/dashboard/#k=secret',
     },
     global: {
+      provide: { [SCENARIO_DIAGNOSTICS]: { selection } },
       stubs: {
         Icon: true,
         'fluent-icon': true,
@@ -22,7 +26,65 @@ const mountPanel = () =>
     },
   });
 
+beforeEach(() => {
+  ConversationApi.getScenarioDiagnostics.mockReset();
+  ConversationApi.getScenarioDiagnostics.mockResolvedValue({
+    data: { messages: [] },
+  });
+});
+
 describe('ConversationScenarioRun', () => {
+  it('keeps diagnostics closed and loads recent results only after opening', async () => {
+    const panel = mountPanel();
+    const toggle = panel.get('button[aria-expanded]');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(ConversationApi.getScenarioDiagnostics).not.toHaveBeenCalled();
+
+    await toggle.trigger('click');
+    await flushPromises();
+
+    expect(ConversationApi.getScenarioDiagnostics).toHaveBeenCalledWith(17, {
+      signal: expect.any(AbortSignal),
+      messageId: null,
+    });
+  });
+
+  it('opens the requested message and displays confidence and threshold', async () => {
+    ConversationApi.getScenarioDiagnostics.mockResolvedValue({
+      data: {
+        messages: [
+          {
+            message_id: 601,
+            status: 'skipped',
+            stage: 'classification',
+            reason: 'low_confidence',
+            confidence: 0.62,
+            threshold: 0.7,
+            processed_at: '2026-12-11T12:00:00Z',
+          },
+        ],
+      },
+    });
+    const selection = ref(null);
+    const panel = mountPanel(selection);
+    selection.value = { conversationId: 999, messageId: 19 };
+    await flushPromises();
+    expect(ConversationApi.getScenarioDiagnostics).not.toHaveBeenCalled();
+
+    selection.value = { conversationId: 17, messageId: 601 };
+    await flushPromises();
+
+    expect(panel.get('button[aria-expanded]').attributes('aria-expanded')).toBe(
+      'true'
+    );
+    expect(ConversationApi.getScenarioDiagnostics).toHaveBeenCalledWith(17, {
+      signal: expect.any(AbortSignal),
+      messageId: 601,
+    });
+    expect(panel.get('details[open]').text()).toContain('62%');
+    expect(panel.get('details[open]').text()).toContain('70%');
+  });
+
   it('loads the selected conversation’s run and builds an editor link', async () => {
     ConversationApi.getScenarioRun.mockResolvedValue({
       data: {

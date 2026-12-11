@@ -1,13 +1,16 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, inject, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import ConversationApi from 'dashboard/api/inbox/conversation';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { SCENARIO_DIAGNOSTICS } from 'dashboard/helper/npvpnSidebar';
+import ConversationScenarioDiagnostics from './ConversationScenarioDiagnostics.vue';
 
 const props = defineProps({
+  accountId: { type: [Number, String], required: true },
   conversationId: { type: [Number, String], required: true },
   dashboardUrl: { type: String, required: true },
   activityRevision: { type: String, default: '' },
@@ -16,6 +19,15 @@ const props = defineProps({
 const { t } = useI18n();
 const { run, abort, isPending } = useAbortableRequest();
 const isOpen = ref(false);
+const block = ref(null);
+const selectedMessageId = ref(null);
+const diagnosticsRefresh = ref(0);
+const diagnosticsContext = inject(SCENARIO_DIAGNOSTICS, null);
+
+const toggle = () => {
+  isOpen.value = !isOpen.value;
+  if (!isOpen.value) selectedMessageId.value = null;
+};
 const details = ref(null);
 const hasError = ref(false);
 const refreshQueued = ref(false);
@@ -39,10 +51,14 @@ const editorUrl = computed(() => {
 });
 
 const requestRefresh = () => {
-  if (isOpen.value) refreshQueued.value = true;
+  if (isOpen.value) {
+    refreshQueued.value = true;
+    diagnosticsRefresh.value += 1;
+  }
 };
 
-watch([isOpen, () => props.conversationId], ([open]) => {
+watch([isOpen, () => props.conversationId], ([open, id], [, previousId]) => {
+  if (id !== previousId) selectedMessageId.value = null;
   abort();
   details.value = null;
   hasError.value = false;
@@ -68,16 +84,35 @@ watch([refreshQueued, isPending], async ([queued, pending]) => {
     hasError.value = true;
   }
 });
+
+watch(
+  [() => diagnosticsContext?.selection?.value, () => props.conversationId],
+  async ([selection, conversationId]) => {
+    if (
+      !selection ||
+      Number(selection.conversationId) !== Number(conversationId)
+    ) {
+      return;
+    }
+    selectedMessageId.value = selection.messageId;
+    isOpen.value = true;
+    diagnosticsRefresh.value += 1;
+    diagnosticsContext.selection.value = null;
+    await nextTick();
+    block.value?.scrollIntoView?.({ block: 'nearest' });
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <div class="px-2 pb-3">
+  <div ref="block" class="px-2 pb-3">
     <AccordionItem
       chevron
       compact
       :title="$t('CONVERSATION_SIDEBAR.AI_BOT.TITLE')"
       :is-open="isOpen"
-      @toggle="isOpen = !isOpen"
+      @toggle="toggle"
     >
       <div class="px-4 pb-3 text-sm text-n-slate-11">
         <div class="flex justify-end pb-1">
@@ -156,6 +191,13 @@ watch([refreshQueued, isPending], async ([queued, pending]) => {
           </a>
         </template>
       </div>
+      <ConversationScenarioDiagnostics
+        :account-id="accountId"
+        :conversation-id="conversationId"
+        :message-id="selectedMessageId"
+        :refresh-revision="diagnosticsRefresh"
+        @show-recent="selectedMessageId = null"
+      />
     </AccordionItem>
   </div>
 </template>

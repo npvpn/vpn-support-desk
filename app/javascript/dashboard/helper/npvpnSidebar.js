@@ -1,3 +1,5 @@
+export const SCENARIO_DIAGNOSTICS = Symbol('scenarioDiagnostics');
+
 export const NPVPN_PROFILE_ATTRIBUTE_KEYS = [
   'tg_user_id',
   'bot_name',
