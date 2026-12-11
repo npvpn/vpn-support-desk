@@ -37,6 +37,18 @@ const menuItem = (wrapper, label) =>
   wrapper.findAll('.menu').find(item => item.text() === label);
 
 describe('MessageContextMenu', () => {
+  it('passes the message ID to auto-reply diagnostics and closes the menu', async () => {
+    const wrapper = mountMenu({ checkAutoReply: true });
+
+    await menuItem(wrapper, 'Check auto-reply').trigger('click');
+
+    expect(wrapper.emitted('checkAutoReply')).toEqual([[1]]);
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    expect(
+      menuItem(mountMenu({ copy: true }), 'Check auto-reply')
+    ).toBeUndefined();
+  });
+
   it('offers forward email first and emits it on click', async () => {
     const wrapper = mountMenu({ forwardEmail: true, copy: true });
     const labels = wrapper.findAll('.menu').map(item => item.text());
