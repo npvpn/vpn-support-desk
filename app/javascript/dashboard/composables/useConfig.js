@@ -56,5 +56,6 @@ export function useConfig() {
     enterprisePlanName,
     inboxEventsEnabled,
     searchTimeRangeLimitDays,
+    sidebarHiddenInboxIds: config.sidebarHiddenInboxIds ?? [],
   };
 }

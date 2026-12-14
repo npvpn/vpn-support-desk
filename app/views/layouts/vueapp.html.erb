@@ -47,6 +47,7 @@
         whatsappAppId: '<%= @global_config['WHATSAPP_APP_ID'] %>',
         whatsappConfigurationId: '<%= @global_config['WHATSAPP_CONFIGURATION_ID'] %>',
         whatsappApiVersion: '<%= @global_config['WHATSAPP_API_VERSION'] %>',
+        sidebarHiddenInboxIds: <%= ENV.fetch('SIDEBAR_HIDDEN_INBOX_IDS', '').split(',').filter_map { |id| Integer(id, exception: false) }.to_json.html_safe %>,
         signupEnabled: '<%= @global_config['ENABLE_ACCOUNT_SIGNUP'] %>',
         isEnterprise: '<%= @global_config['IS_ENTERPRISE'] %>',
         isMfaEnabled: '<%= Chatwoot.mfa_enabled? %>',
