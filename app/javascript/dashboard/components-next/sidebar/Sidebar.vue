@@ -47,7 +47,7 @@ const emit = defineEmits([
 ]);
 
 const { accountScopedRoute, isOnChatwootCloud } = useAccount();
-const { isEnterprise } = useConfig();
+const { isEnterprise, sidebarHiddenInboxIds } = useConfig();
 const store = useStore();
 
 // Calls run on the enterprise-only API (cloud runs enterprise); hide the entry
@@ -328,11 +328,14 @@ const sortedTeams = computed(() =>
 );
 
 const sortedInboxes = computed(() =>
-  sortSidebarItems(inboxes.value, {
-    sortBy: getSortForSection(SIDEBAR_SORT_SECTIONS.CHANNELS),
-    labelKey: inbox => inbox.name,
-    unreadCountKey: inbox => getInboxUnreadCount.value(inbox.id),
-  })
+  sortSidebarItems(
+    inboxes.value.filter(inbox => !sidebarHiddenInboxIds.includes(inbox.id)),
+    {
+      sortBy: getSortForSection(SIDEBAR_SORT_SECTIONS.CHANNELS),
+      labelKey: inbox => inbox.name,
+      unreadCountKey: inbox => getInboxUnreadCount.value(inbox.id),
+    }
+  )
 );
 
 const sortedLabels = computed(() =>

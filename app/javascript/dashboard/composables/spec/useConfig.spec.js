@@ -29,6 +29,16 @@ describe('useConfig', () => {
     expect(config.searchTimeRangeLimitDays).toBe(180);
   });
 
+  it('exposes inbox IDs to hide from the sidebar', () => {
+    window.chatwootConfig.sidebarHiddenInboxIds = [2, 6, 14];
+
+    expect(useConfig().sidebarHiddenInboxIds).toEqual([2, 6, 14]);
+  });
+
+  it('keeps all inboxes visible when no sidebar filter is configured', () => {
+    expect(useConfig().sidebarHiddenInboxIds).toEqual([]);
+  });
+
   it('handles missing configuration values', () => {
     window.chatwootConfig = {};
     const config = useConfig();
