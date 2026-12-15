@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, computed, ref, toRefs } from 'vue';
+import { onMounted, computed, inject, ref, toRefs } from 'vue';
 import { useTimeoutFn } from '@vueuse/core';
 import { provideMessageContext } from './provider.js';
 import { isContactSide } from 'dashboard/store/modules/conversations/helpers';
@@ -51,6 +51,7 @@ import ForwardedEmailBanner from './forward/ForwardedEmailBanner.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
 import { useBranding } from 'shared/composables/useBranding';
 import { useTranslations } from 'dashboard/composables/useTranslations';
+import { SCENARIO_DIAGNOSTICS } from 'dashboard/helper/npvpnSidebar';
 
 /**
  * @typedef {Object} Attachment
@@ -145,6 +146,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['retry']);
+const scenarioDiagnostics = inject(SCENARIO_DIAGNOSTICS, null);
 
 const contextMenuPosition = ref({});
 const showBackgroundHighlight = ref(false);
@@ -435,6 +437,13 @@ const contextMenuEnabledOptions = computed(() => {
       !isMessageDeleted.value,
     cannedResponse: isOutgoing && hasText && !isMessageDeleted.value,
     copyLink: !isFailedOrProcessing,
+    checkAutoReply:
+      scenarioDiagnostics?.isAvailable.value &&
+      props.messageType === MESSAGE_TYPES.INCOMING &&
+      !props.private &&
+      !isFailedOrProcessing &&
+      Number.isSafeInteger(props.id) &&
+      props.id > 0,
     translate:
       !isFailedOrProcessing &&
       !isMessageDeleted.value &&
@@ -669,6 +678,7 @@ provideMessageContext({
         @close="closeContextMenu"
         @reply-to="handleReplyTo"
         @forward-email="openForwardEmail"
+        @check-auto-reply="scenarioDiagnostics.open(conversationId, $event)"
       />
       <ForwardEmailPanel
         v-if="showForwardEmail"

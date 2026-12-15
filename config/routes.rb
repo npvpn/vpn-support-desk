@@ -222,6 +222,7 @@ Rails.application.routes.draw do
               resource :draft_messages, only: [:show, :update, :destroy]
               resource :subscription_key, only: [:show]
               resource :scenario_run, only: [:show]
+              resource :scenario_diagnostics, only: [:show]
               resource :suggestions, only: [] do
                 get :labels
                 get :priority

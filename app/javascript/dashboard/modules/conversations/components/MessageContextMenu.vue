@@ -47,7 +47,7 @@ export default {
       default: false,
     },
   },
-  emits: ['open', 'close', 'replyTo', 'forwardEmail'],
+  emits: ['open', 'close', 'replyTo', 'forwardEmail', 'checkAutoReply'],
   setup() {
     const { getPlainText } = useMessageFormatter();
 
@@ -138,6 +138,10 @@ export default {
     },
     handleReplyTo() {
       this.$emit('replyTo', this.message);
+      this.handleClose();
+    },
+    handleCheckAutoReply() {
+      this.$emit('checkAutoReply', this.messageId);
       this.handleClose();
     },
     handleForwardEmail() {
@@ -249,6 +253,15 @@ export default {
           @click.stop="handleTranslate"
         />
         <hr />
+        <MenuItem
+          v-if="enabledOptions['checkAutoReply']"
+          :option="{
+            icon: 'info',
+            label: $t('CONVERSATION.CONTEXT_MENU.CHECK_AUTO_REPLY'),
+          }"
+          variant="icon"
+          @click.stop="handleCheckAutoReply"
+        />
         <MenuItem
           v-if="enabledOptions['copyLink']"
           :option="{
