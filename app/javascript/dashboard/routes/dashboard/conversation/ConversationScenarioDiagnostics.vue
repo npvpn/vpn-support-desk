@@ -44,6 +44,11 @@ const translated = (group, value) => {
 
 const formatTime = timestamp => dateFormatter.value.format(new Date(timestamp));
 const formatPercent = value => percentFormatter.value.format(value);
+const hasPartialReply = message =>
+  message.status === 'sent' &&
+  ['reply_partially_sent', 'processing_failed_after_reply'].includes(
+    message.reason
+  );
 
 watch(
   [
@@ -127,7 +132,11 @@ const copyMessageLink = async messageId => {
           class="rounded-md border border-n-weak px-2 py-1"
         >
           <summary class="cursor-pointer text-n-slate-12">
-            {{ translated('STATUSES', message.status) }}
+            {{
+              hasPartialReply(message)
+                ? translated('REASONS', message.reason)
+                : translated('STATUSES', message.status)
+            }}
             <span class="text-xs text-n-slate-11">
               {{
                 $t('CONVERSATION_SIDEBAR.AI_BOT.DIAGNOSTICS.SUMMARY_META', {
@@ -138,7 +147,7 @@ const copyMessageLink = async messageId => {
             </span>
           </summary>
           <div class="space-y-1 pt-2">
-            <p v-if="message.reason" class="m-0">
+            <p v-if="message.reason && !hasPartialReply(message)" class="m-0">
               {{ translated('REASONS', message.reason) }}
             </p>
             <dl

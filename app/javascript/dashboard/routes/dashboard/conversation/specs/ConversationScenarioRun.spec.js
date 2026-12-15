@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { SCENARIO_DIAGNOSTICS } from 'dashboard/helper/npvpnSidebar';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { withFullI18n } from 'test-i18n';
 import ConversationApi from 'dashboard/api/inbox/conversation';
 import ConversationScenarioRun from '../ConversationScenarioRun.vue';
 
@@ -9,6 +10,7 @@ vi.mock('dashboard/api/inbox/conversation', () => ({
 }));
 
 enableAutoUnmount(afterEach);
+withFullI18n();
 
 const mountPanel = selection =>
   mount(ConversationScenarioRun, {
@@ -83,6 +85,28 @@ describe('ConversationScenarioRun', () => {
     });
     expect(panel.get('details[open]').text()).toContain('62%');
     expect(panel.get('details[open]').text()).toContain('70%');
+  });
+
+  it('shows a partial reply in the collapsed message summary', async () => {
+    ConversationApi.getScenarioDiagnostics.mockResolvedValue({
+      data: {
+        messages: [
+          {
+            message_id: 602,
+            status: 'sent',
+            stage: 'delivery',
+            reason: 'reply_partially_sent',
+            processed_at: '2026-12-11T12:00:00Z',
+          },
+        ],
+      },
+    });
+    const panel = mountPanel();
+    await panel.get('button[aria-expanded]').trigger('click');
+    await flushPromises();
+
+    expect(panel.get('details').attributes('open')).toBeUndefined();
+    expect(panel.get('summary').text()).toContain('an attempt failed');
   });
 
   it('loads the selected conversation’s run and builds an editor link', async () => {
@@ -198,9 +222,7 @@ describe('ConversationScenarioRun', () => {
     await flushPromises();
     expect(panel.text()).toContain('waiting');
 
-    await panel
-      .get('button[aria-label="NETWORK.BUTTON.REFRESH"]')
-      .trigger('click');
+    await panel.get('button[aria-label="Refresh"]').trigger('click');
     await flushPromises();
 
     expect(panel.text()).toContain('answered');
@@ -212,7 +234,7 @@ describe('ConversationScenarioRun', () => {
     await panel.get('button').trigger('click');
     await flushPromises();
 
-    expect(panel.text()).toContain('CONVERSATION_SIDEBAR.AI_BOT.EMPTY');
+    expect(panel.text()).toContain('No scenario data for this conversation');
     expect(panel.find('a').exists()).toBe(false);
   });
 });

@@ -589,6 +589,7 @@
           "missing_inbox_id": "Inbox could not be identified",
           "missing_conversation_id": "Conversation could not be identified",
           "not_contact_incoming": "The message did not pass the incoming-message checks",
+          "operator_active": "An operator has already replied",
           "empty_text": "No text to classify",
           "bot_command": "Bot command",
           "no_routable_scenarios": "No scenarios available for classification in this inbox",
