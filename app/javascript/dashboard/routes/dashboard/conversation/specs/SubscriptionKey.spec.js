@@ -83,7 +83,7 @@ describe('SubscriptionKey', () => {
     expect(ConversationApi.getSubscriptionKey).toHaveBeenCalledTimes(2);
   });
 
-  it('displays the subscription details and copies its ID without a link', async () => {
+  it('displays the subscription details and copies the Telegram user ID without a link', async () => {
     ConversationApi.getSubscriptionKey.mockResolvedValue({
       data: { key: null },
     });
@@ -93,29 +93,62 @@ describe('SubscriptionKey', () => {
         sub_status: 'active',
         date_end: '2027-01-03T18:24:00+03:00',
         sub_id: 2472,
+        tg_user_id: 1234567890,
+        device_limit: 10,
         sub_created_at: '2026-12-03T18:24:00+03:00',
       },
     });
     await flushPromises();
 
-    expect(wrapper.get('summary').text()).toBe(
+    expect(wrapper.get('summary').text()).toContain(
       'CONVERSATION.SUBSCRIPTION_KEY.TITLE'
     );
-    expect(wrapper.findAll('dd')).toHaveLength(5);
+    expect(wrapper.findAll('dd')).toHaveLength(2);
     expect(wrapper.get('details').element.open).toBe(true);
-    expect(wrapper.get('dl').text()).toContain('2 devices');
-    expect(wrapper.get('dl').text()).toContain(
+    expect(wrapper.text()).toContain('2 devices');
+    expect(wrapper.get('dl').text()).toContain('1234567890');
+    expect(wrapper.get('dl').text()).not.toContain('2472');
+    expect(wrapper.get('summary').text()).toContain(
       'CONVERSATION.SUBSCRIPTION_KEY.STATUS_ACTIVE'
     );
     expect(wrapper.find('[role="status"]').exists()).toBe(false);
     await wrapper
       .get('[aria-label="CONVERSATION.SUBSCRIPTION_KEY.COPY_ID"]')
       .trigger('click');
-    expect(copyTextToClipboard).toHaveBeenCalledWith('2472');
+    expect(copyTextToClipboard).toHaveBeenCalledWith('1234567890');
     await wrapper.get('summary').trigger('click');
     expect(wrapper.get('details').element.open).toBe(false);
+    expect(wrapper.get('summary').text()).toContain(
+      'CONVERSATION.SUBSCRIPTION_KEY.UNTIL'
+    );
+    expect(wrapper.get('summary').text()).toContain(
+      'CONVERSATION.SUBSCRIPTION_KEY.DEVICES_MANY'
+    );
+    expect(wrapper.get('summary').text()).toContain(
+      'CONVERSATION.SUBSCRIPTION_KEY.EXPIRES'
+    );
+    expect(wrapper.get('summary').text()).toContain(
+      'CONVERSATION.SUBSCRIPTION_KEY.STATUS_ACTIVE'
+    );
     await wrapper.get('summary').trigger('click');
     expect(wrapper.get('details').element.open).toBe(true);
+  });
+
+  it('shows no data and hides ID copying when the Telegram user ID is missing', async () => {
+    ConversationApi.getSubscriptionKey.mockResolvedValue({
+      data: { key: null },
+    });
+    const wrapper = mountKey({ details: { sub_id: 2472 } });
+    await flushPromises();
+
+    expect(wrapper.get('dd').text()).toBe(
+      'CONVERSATION.SUBSCRIPTION_KEY.NO_DATA'
+    );
+    expect(
+      wrapper
+        .find('[aria-label="CONVERSATION.SUBSCRIPTION_KEY.COPY_ID"]')
+        .exists()
+    ).toBe(false);
   });
 
   it.each([null, 'data:text/html,example'])(

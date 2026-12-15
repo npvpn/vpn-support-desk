@@ -19,6 +19,10 @@ defineProps({
     type: String,
     default: '',
   },
+  headingIcon: {
+    type: String,
+    default: '',
+  },
   emoji: {
     type: String,
     default: '',
@@ -37,7 +41,13 @@ const onToggle = () => {
 </script>
 
 <template>
-  <div class="text-sm" :class="{ 'rounded-lg border border-n-weak': chevron }">
+  <div
+    class="text-sm"
+    :class="{
+      'rounded-lg border border-[#e0e2e7] bg-[#fafbfc] dark:border-[#36383f] dark:bg-[#1b1d21]':
+        chevron,
+    }"
+  >
     <button
       type="button"
       :aria-expanded="isOpen"
@@ -50,7 +60,16 @@ const onToggle = () => {
       ]"
       @click.stop="onToggle"
     >
-      <div class="flex" :class="chevron ? 'items-center' : 'justify-between'">
+      <div
+        class="flex min-w-0"
+        :class="chevron ? 'items-center' : 'justify-between'"
+      >
+        <Icon
+          v-if="chevron && headingIcon"
+          :icon="headingIcon"
+          class="me-2 size-4 shrink-0 text-n-slate-11"
+          aria-hidden="true"
+        />
         <EmojiOrIcon
           v-if="!chevron"
           class="inline-block w-5"
@@ -59,7 +78,7 @@ const onToggle = () => {
         />
         <h5
           class="text-n-slate-12 text-sm mb-0 py-0 pr-2 pl-0"
-          :class="{ 'font-medium': chevron }"
+          :class="{ 'font-semibold': chevron }"
         >
           {{ title }}
         </h5>

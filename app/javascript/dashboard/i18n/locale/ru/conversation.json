@@ -367,13 +367,14 @@
     "VISIBLE_TO_AGENTS": "Приватная заметка: видна только вам и вашей команде",
     "SUBSCRIPTION_KEY": {
       "TITLE": "Подписка",
+      "KEY_LABEL": "Ключ",
       "LOADING": "Загружаем ключ подписки…",
       "COPY": "Скопировать ключ",
       "OPEN": "Открыть ссылку подписки",
       "COPIED": "Ссылка подписки скопирована",
       "COPY_VALUE_FAILED": "Не удалось скопировать значение",
-      "COPY_ID": "Скопировать ID подписки",
-      "ID_COPIED": "ID подписки скопирован",
+      "COPY_ID": "Скопировать ID пользователя в Telegram",
+      "ID_COPIED": "ID пользователя в Telegram скопирован",
       "TARIFF": "Тариф",
       "STATUS": "Статус",
       "STATUS_ACTIVE": "Активна",
@@ -381,7 +382,12 @@
       "STATUS_EXPIRED": "Истекла",
       "STATUS_NONE": "Нет подписки",
       "EXPIRES": "Действует до",
-      "ID": "ID подписки",
+      "UNTIL": "до {date}",
+      "DEVICES_ONE": "{count} устройство",
+      "DEVICES_FEW": "{count} устройства",
+      "DEVICES_MANY": "{count} устройств",
+      "ID": "ID пользователя в Telegram",
+      "NO_DATA": "Нет данных",
       "CREATED": "Создана",
       "LOAD_FAILED": "Не удалось загрузить ключ подписки"
     },
@@ -446,6 +452,7 @@
     },
     "SIDEBAR": {
       "CONTACT": "Контакт",
+      "RESIZE": "Изменить ширину правой панели",
       "COPILOT": "Copilot"
     },
     "VOICE_WIDGET": {
@@ -511,6 +518,7 @@
     }
   },
   "CONVERSATION_SIDEBAR": {
+    "DIAGNOSTICS": "Диагностика и управление",
     "ASSIGNEE_LABEL": "Назначенный агент",
     "SELF_ASSIGN": "Назначить мне",
     "TEAM_LABEL": "Назначенная команда",

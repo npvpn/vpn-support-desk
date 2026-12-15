@@ -20,6 +20,10 @@ export default {
       type: [Number, String],
       required: true,
     },
+    joinOnly: {
+      type: Boolean,
+      default: false,
+    },
   },
   setup() {
     const { agentsList } = useAgentsList(false);
@@ -99,7 +103,7 @@ export default {
   },
   mounted() {
     this.fetchParticipants();
-    this.$store.dispatch('agents/get');
+    if (!this.joinOnly) this.$store.dispatch('agents/get');
   },
   methods: {
     fetchParticipants() {
@@ -156,7 +160,7 @@ export default {
 
 <template>
   <div class="relative">
-    <div class="flex justify-between">
+    <div v-if="!joinOnly" class="flex justify-between">
       <div class="flex justify-between w-full mb-1">
         <div>
           <p v-if="watchersList.length" class="m-0 text-sm total-watchers">
@@ -179,8 +183,12 @@ export default {
         />
       </div>
     </div>
-    <div class="flex items-center justify-between">
+    <div
+      class="flex items-center"
+      :class="joinOnly ? 'justify-end' : 'justify-between'"
+    >
       <ThumbnailGroup
+        v-if="!joinOnly"
         :more-thumbnails-text="moreThumbnailsText"
         :show-more-thumbnails-count="showMoreThumbs"
         :users-list="thumbnailList"
@@ -199,6 +207,7 @@ export default {
       />
     </div>
     <div
+      v-if="!joinOnly"
       v-on-clickaway="
         () => {
           onCloseDropdown();

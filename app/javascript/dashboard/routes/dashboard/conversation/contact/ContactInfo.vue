@@ -45,6 +45,10 @@ export default {
       type: Boolean,
       default: true,
     },
+    hidePhoneAndCompany: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['panelClose'],
   setup() {
@@ -278,6 +282,7 @@ export default {
             @update="value => onFieldUpdate('email', value)"
           />
           <ContactInfoRow
+            v-if="!hidePhoneAndCompany"
             :href="contact.phone_number ? `tel:${contact.phone_number}` : ''"
             :value="contact.phone_number"
             icon="call"
@@ -303,6 +308,7 @@ export default {
             :title="$t('CONTACT_PANEL.IDENTIFIER')"
           />
           <ContactInfoRow
+            v-if="!hidePhoneAndCompany"
             :href="companyLink"
             :value="additionalAttributes.company_name"
             icon="building-bank"
@@ -332,7 +338,11 @@ export default {
               class="size-3.5"
             />
           </ContactInfoRow>
-          <SocialProfileLinks :profiles="socialProfiles" class="my-2" />
+          <SocialProfileLinks
+            :profiles="socialProfiles"
+            class="my-2"
+            show-telegram-username
+          />
         </div>
       </div>
       <div class="flex items-center w-full mt-0.5 gap-2">

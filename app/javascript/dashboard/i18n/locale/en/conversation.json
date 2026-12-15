@@ -378,13 +378,14 @@
     "VISIBLE_TO_AGENTS": "Private Note: Only visible to you and your team",
     "SUBSCRIPTION_KEY": {
       "TITLE": "Subscription",
+      "KEY_LABEL": "VPN key",
       "LOADING": "Loading subscription key…",
       "COPY": "Copy key",
       "OPEN": "Open subscription link",
       "COPIED": "Subscription link copied",
       "COPY_VALUE_FAILED": "Could not copy the value",
-      "COPY_ID": "Copy subscription ID",
-      "ID_COPIED": "Subscription ID copied",
+      "COPY_ID": "Copy Telegram user ID",
+      "ID_COPIED": "Telegram user ID copied",
       "TARIFF": "Plan",
       "STATUS": "Status",
       "STATUS_ACTIVE": "Active",
@@ -392,7 +393,12 @@
       "STATUS_EXPIRED": "Expired",
       "STATUS_NONE": "No subscription",
       "EXPIRES": "Valid until",
-      "ID": "Subscription ID",
+      "UNTIL": "until {date}",
+      "DEVICES_ONE": "{count} device",
+      "DEVICES_FEW": "{count} devices",
+      "DEVICES_MANY": "{count} devices",
+      "ID": "Telegram user ID",
+      "NO_DATA": "No data",
       "CREATED": "Created",
       "LOAD_FAILED": "Could not load the subscription key"
     },
@@ -457,6 +463,7 @@
     },
     "SIDEBAR": {
       "CONTACT": "Contact",
+      "RESIZE": "Resize the conversation sidebar",
       "COPILOT": "Copilot"
     },
     "VOICE_WIDGET": {
@@ -530,6 +537,7 @@
     }
   },
   "CONVERSATION_SIDEBAR": {
+    "DIAGNOSTICS": "Diagnostics and management",
     "ASSIGNEE_LABEL": "Assigned Agent",
     "SELF_ASSIGN": "Assign to me",
     "TEAM_LABEL": "Assigned Team",

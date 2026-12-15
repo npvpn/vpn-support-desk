@@ -25,6 +25,10 @@ defineProps({
     type: [Number, String],
     required: true,
   },
+  hideTeamAssignment: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const EMPTY_NOTE_DURATION = 2500;
@@ -331,7 +335,7 @@ const rejectSuggestedLabel = ({ title }) => {
         @select="onClickAssignAgent"
       />
     </div>
-    <div>
+    <div v-if="!hideTeamAssignment">
       <ContactDetailsItem
         compact
         :title="$t('CONVERSATION_SIDEBAR.TEAM_LABEL')"
