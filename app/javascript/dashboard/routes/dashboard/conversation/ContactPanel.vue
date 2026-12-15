@@ -127,10 +127,18 @@ const sidebarContext = computed(() =>
 const receivedSubscription = ref(null);
 const subscriptionDetails = computed(() => {
   if (!npvpnSidebarApp.value) return null;
-  if (receivedSubscription.value?.context === sidebarContext.value) {
-    return receivedSubscription.value.details;
-  }
-  return contact.value.custom_attributes;
+  const attributes = contact.value.custom_attributes;
+  const profile =
+    receivedSubscription.value?.context === sidebarContext.value
+      ? receivedSubscription.value.details
+      : null;
+  return {
+    ...(profile ?? attributes),
+    tg_user_id:
+      profile?.tg_user_id ??
+      (contactAdditionalAttributes.value.social_telegram_user_id ||
+        attributes?.tg_user_id),
+  };
 });
 
 const updateSubscriptionDetails = details => {
@@ -223,7 +231,11 @@ onMounted(() => {
       @close="closeContactPanel"
     />
     <div class="px-2 pt-2 pb-3">
-      <ContactInfo :contact="contact" :channel-type="channelType" />
+      <ContactInfo
+        :contact="contact"
+        :channel-type="channelType"
+        :hide-phone-and-company="!!npvpnSidebarApp"
+      />
     </div>
     <SubscriptionKey
       v-if="uiSettings.is_contact_sidebar_open && contactId"
@@ -234,11 +246,12 @@ onMounted(() => {
     />
     <DashboardAppFrame
       v-if="npvpnSidebarApp && uiSettings.is_contact_sidebar_open && contact.id"
-      :key="`${sidebarContext}:${npvpnSidebarApp.id}`"
+      :key="`${sidebarContext}:${npvpnSidebarApp.id}:diagnostics`"
       :config="npvpnSidebarApp.content"
       :frame-title="npvpnSidebarApp.title"
       :current-chat="currentChat"
       :position="-1"
+      sidebar-group="diagnostics"
       fit-content
       is-visible
       @subscription-changed="keyRevision += 1"
@@ -252,11 +265,25 @@ onMounted(() => {
       :dashboard-url="npvpnSidebarApp.content[0].url"
       :activity-revision="scenarioActivityRevision"
     />
+    <DashboardAppFrame
+      v-if="npvpnSidebarApp && uiSettings.is_contact_sidebar_open && contact.id"
+      :key="`${sidebarContext}:${npvpnSidebarApp.id}:additional`"
+      :config="npvpnSidebarApp.content"
+      :frame-title="npvpnSidebarApp.title"
+      :current-chat="currentChat"
+      :position="-2"
+      sidebar-group="additional"
+      fit-content
+      is-visible
+      @subscription-changed="keyRevision += 1"
+      @subscription-profile="updateSubscriptionDetails"
+    />
     <div
       v-if="npvpnSidebarApp && contact.id && !isListScopedToContact"
-      class="px-2 pb-3"
+      class="px-2 pb-2"
     >
       <ContactConversationHistory
+        icon="i-lucide-messages-square"
         :contact-id="contact.id"
         :conversation-id="conversationId"
       />
@@ -268,7 +295,7 @@ onMounted(() => {
         ghost-class="ghost"
         handle=".drag-handle"
         item-key="name"
-        class="flex flex-col gap-3"
+        class="flex flex-col gap-2"
         @start="dragging = true"
         @end="onDragEnd"
       >
@@ -279,6 +306,7 @@ onMounted(() => {
           >
             <AccordionItem
               chevron
+              :heading-icon="npvpnSidebarApp ? 'i-lucide-list-checks' : ''"
               :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CONVERSATION_ACTIONS')"
               :is-open="isContactSidebarItemOpen('is_conv_actions_open')"
               @toggle="
@@ -288,6 +316,7 @@ onMounted(() => {
               <ConversationAction
                 :conversation-id="conversationId"
                 :inbox-id="inboxId"
+                :hide-team-assignment="!!npvpnSidebarApp"
               />
             </AccordionItem>
           </div>
@@ -295,7 +324,13 @@ onMounted(() => {
             v-else-if="element.name === 'conversation_participants'"
             class="conversation--actions"
           >
+            <ConversationParticipant
+              v-if="npvpnSidebarApp"
+              :conversation-id="conversationId"
+              join-only
+            />
             <AccordionItem
+              v-else
               chevron
               :title="$t('CONVERSATION_PARTICIPANTS.SIDEBAR_TITLE')"
               :is-open="isContactSidebarItemOpen('is_conv_participants_open')"
@@ -364,7 +399,7 @@ onMounted(() => {
             :conversation-id="conversationId"
           />
           <woot-feature-toggle
-            v-else-if="element.name === 'macros'"
+            v-else-if="element.name === 'macros' && !npvpnSidebarApp"
             feature-key="macros"
           >
             <AccordionItem

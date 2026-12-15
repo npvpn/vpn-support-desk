@@ -18,6 +18,7 @@ describe('NPVPN sidebar app', () => {
       },
     });
 
+    expect(wrapper.classes()).toContain('dark:bg-[#1b1d21]');
     expect(wrapper.findComponent({ name: 'EmojiOrIcon' }).exists()).toBe(false);
     expect(wrapper.getComponent({ name: 'Icon' }).props('icon')).toBe(
       'i-lucide-chevron-down'

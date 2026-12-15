@@ -106,10 +106,11 @@ watch(
 </script>
 
 <template>
-  <div ref="block" class="px-2 pb-3">
+  <div ref="block" class="px-2 pb-2">
     <AccordionItem
       chevron
       compact
+      heading-icon="i-lucide-bot"
       :title="$t('CONVERSATION_SIDEBAR.AI_BOT.TITLE')"
       :is-open="isOpen"
       @toggle="toggle"

@@ -41,6 +41,10 @@ export default {
       type: String,
       default: '',
     },
+    sidebarGroup: {
+      type: String,
+      default: '',
+    },
   },
   emits: ['subscriptionChanged', 'subscriptionProfile'],
   data() {
@@ -60,6 +64,7 @@ export default {
         customAttributes: this.customAttributes,
         theme: this.currentTheme,
         layout: this.fitContent ? 'chatwoot-sidebar' : undefined,
+        sidebarGroup: this.sidebarGroup || undefined,
       };
     },
     customAttributes() {
