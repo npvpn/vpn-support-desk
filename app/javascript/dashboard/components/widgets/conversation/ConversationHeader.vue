@@ -80,7 +80,8 @@ const currentContact = computed(() =>
 const statusLabel = computed(() => {
   const { status, snoozed_until: snoozedUntil } = currentChat.value;
   if (status === wootConstants.STATUS_TYPE.SNOOZED) {
-    if (!snoozedUntil) return t('CONVERSATION.HEADER.WAIT_FOR_REPLY');
+    if (!snoozedUntil)
+      return t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.snoozed.TEXT');
 
     return `${t('CONVERSATION.HEADER.SNOOZED_UNTIL')} ${snoozedReopenTime(snoozedUntil)}`;
   }

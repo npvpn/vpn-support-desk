@@ -102,7 +102,7 @@ describe('contact conversation history', () => {
     );
     expect(links[1].attributes('href')).toBe('/app/accounts/1/conversations/6');
     expect(links[1].text()).toContain('Website');
-    expect(links[1].text()).toContain('Waiting for reply');
+    expect(links[1].text()).toContain('Snoozed');
 
     await links[1].trigger('click');
     await flushPromises();

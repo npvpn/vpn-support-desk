@@ -125,7 +125,7 @@ const onCmdOpenConversation = () => {
 };
 
 const waitForReply = () => {
-  toggleStatus(STATUS_TYPE.SNOOZED, null);
+  toggleStatus(STATUS_TYPE.PENDING, null);
 };
 
 const onCmdResolveConversation = () => {
@@ -195,7 +195,7 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
       size="sm"
       no-animation
       :disabled="isUpdatingStatus"
-      :is-loading="requestedStatus === STATUS_TYPE.SNOOZED"
+      :is-loading="requestedStatus === STATUS_TYPE.PENDING"
       @click="waitForReply"
     />
     <ButtonGroup
@@ -248,7 +248,7 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
       />
     </ButtonGroup>
     <Button
-      v-if="isSnoozed"
+      v-if="showOpenButton"
       :label="t('CONVERSATION.HEADER.RESOLVE_ACTION')"
       size="sm"
       color="slate"
