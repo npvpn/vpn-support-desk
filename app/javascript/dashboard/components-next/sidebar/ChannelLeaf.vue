@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import Icon from 'next/icon/Icon.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
-import { getInboxIdentifier } from 'dashboard/helper/inbox';
+import { getInboxIdentifier, INBOX_TYPES } from 'dashboard/helper/inbox';
 import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 
 const props = defineProps({
@@ -31,7 +31,11 @@ const reauthorizationRequired = computed(() => {
   return props.inbox.reauthorization_required;
 });
 
-const channelIdentifier = computed(() => getInboxIdentifier(props.inbox));
+const channelIdentifier = computed(() =>
+  props.inbox.channel_type === INBOX_TYPES.API
+    ? ''
+    : getInboxIdentifier(props.inbox)
+);
 
 const rowTitle = computed(() =>
   channelIdentifier.value

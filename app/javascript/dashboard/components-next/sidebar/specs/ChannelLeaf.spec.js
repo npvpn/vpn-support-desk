@@ -70,6 +70,25 @@ describe('ChannelLeaf', () => {
     ).toBeUndefined();
   });
 
+  it('hides the API inbox identifier in the sidebar and tooltip', () => {
+    const wrapper = mountChannelLeaf({
+      label: 'opl-api',
+      inbox: {
+        channel_type: 'Channel::Api',
+        inbox_identifier: 'api-123',
+        reauthorization_required: false,
+      },
+    });
+
+    expect(wrapper.text()).toBe('opl-api');
+    expect(
+      wrapper.get('[data-test-id="channel-leaf-label"]').attributes('title')
+    ).toBe('opl-api');
+    expect(wrapper.find('[data-test-id="channel-identifier"]').exists()).toBe(
+      false
+    );
+  });
+
   it('falls back to the inbox name when there is no identifier', () => {
     const wrapper = mountChannelLeaf({
       inbox: {
