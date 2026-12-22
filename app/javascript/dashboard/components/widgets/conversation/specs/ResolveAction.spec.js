@@ -52,7 +52,7 @@ describe('ResolveAction', () => {
     vi.clearAllMocks();
   });
 
-  it('lets the operator wait for the next reply without a timer', async () => {
+  it('moves the conversation to pending when the operator waits for a reply', async () => {
     const { button, toggleStatus } = mountAction('open');
 
     expect(button('RESOLVE_ACTION')).toBeDefined();
@@ -62,9 +62,9 @@ describe('ResolveAction', () => {
     expect(toggleStatus).toHaveBeenCalledWith(expect.anything(), {
       conversationId: 1,
       snoozedUntil: null,
-      status: 'snoozed',
+      status: 'pending',
     });
-    expect(useAlert).not.toHaveBeenCalled();
+    expect(useAlert).toHaveBeenCalledWith('CONVERSATION.CHANGE_STATUS');
   });
 
   it.each([
@@ -72,6 +72,8 @@ describe('ResolveAction', () => {
     ['open', 'RESOLVE_ACTION', 'WAIT_FOR_REPLY'],
     ['snoozed', 'OPEN_ACTION', 'RESOLVE_ACTION'],
     ['snoozed', 'RESOLVE_ACTION', 'OPEN_ACTION'],
+    ['pending', 'OPEN_ACTION', 'RESOLVE_ACTION'],
+    ['pending', 'RESOLVE_ACTION', 'OPEN_ACTION'],
   ])(
     'shows the spinner on the clicked button from %s (%s)',
     async (status, action, otherAction) => {
@@ -93,17 +95,20 @@ describe('ResolveAction', () => {
     }
   );
 
-  it('lets the operator finish a snoozed conversation directly', async () => {
-    const { button, toggleStatus } = mountAction('snoozed');
+  it.each(['pending', 'snoozed'])(
+    'lets the operator finish a %s conversation directly',
+    async status => {
+      const { button, toggleStatus } = mountAction(status);
 
-    expect(button('OPEN_ACTION')).toBeDefined();
-    await button('RESOLVE_ACTION').trigger('click');
+      expect(button('OPEN_ACTION')).toBeDefined();
+      await button('RESOLVE_ACTION').trigger('click');
 
-    expect(toggleStatus).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ conversationId: 1, status: 'resolved' })
-    );
-  });
+      expect(toggleStatus).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ conversationId: 1, status: 'resolved' })
+      );
+    }
+  );
 
   it('reports a failed status change and allows retrying', async () => {
     const { button, toggleStatus } = mountAction(

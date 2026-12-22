@@ -63,8 +63,6 @@ const previousConversations = computed(() =>
         inbox_id: inboxId,
       } = conversation;
       const date = createdAt ? new Date(createdAt * 1000) : null;
-      const waitingForReply =
-        status === 'snoozed' && !conversation.snoozed_until;
       return {
         conversation,
         path: historyPath(id),
@@ -73,10 +71,9 @@ const previousConversations = computed(() =>
           t('CONVERSATION_SIDEBAR.HISTORY.SOURCE_FALLBACK', { id: inboxId }),
         datetime: date?.toISOString(),
         dateLabel: date ? dateFormatter.value.format(date) : '',
-        statusLabel: waitingForReply
-          ? t('CONVERSATION.HEADER.WAIT_FOR_REPLY')
-          : statusLabels.value[status] ||
-            t('CONVERSATION_SIDEBAR.HISTORY.UNKNOWN_STATUS'),
+        statusLabel:
+          statusLabels.value[status] ||
+          t('CONVERSATION_SIDEBAR.HISTORY.UNKNOWN_STATUS'),
         statusColor: statusColors[status] || 'bg-n-alpha-2 text-n-slate-11',
         lastMessage: getLastMessage(conversation),
       };
